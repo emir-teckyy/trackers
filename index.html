@@ -89,6 +89,10 @@ main{max-width:760px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-left
 .tlist{display:grid;gap:12px}
 .tcard{display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--a) 10%,var(--sf));border:1.5px solid color-mix(in srgb,var(--a) 24%,var(--sf));border-radius:22px;padding:14px 16px;color:inherit;text-decoration:none;transition:transform .12s}
 .tcard:active{transform:scale(.985)}
+.twrap{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.twrap .tcard{padding-right:50px}
+.tmore{position:absolute;right:3px;top:50%;width:44px;height:56px;margin-top:-28px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border-radius:14px}
+.tmore i{width:4.5px;height:4.5px;border-radius:50%;background:var(--mute)}
 .tcard .rw{position:relative;flex:none}
 .tcard .rw span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:800}
 .tcard h3{font-size:17px;font-weight:800}
@@ -866,11 +870,11 @@ function vHome(){
    <h2>${Math.round(overall*100)}% done today</h2><p>${planned.length?`${doneC} of ${planned.length} trackers complete`:'Nothing left to do today'}</p>
    <div class="chips"><span class="chip">${I('flame')}${all.streak} day streak</span><span class="chip">${all.week} of ${P.goal} days this week</span></div></div></div>
   <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset="1" stop-color="#ff2d6f"/></linearGradient></defs></svg>
-  <div class="sech"><h2>Your trackers</h2><button class="btn sm" data-act="new">${I('plus')}New</button></div>
-  <div class="tlist">${rows.map(({t,p,s,planned,skip,on,fin,focus})=>{const c=tones(t.color);return`<a class="tcard" href="#t-${esc(t.id)}-today" data-sel="${esc(t.id)}" style="${toneVars(t.color)}">
+  <div class="sech"><h2>Your trackers</h2><button class="btn sm" data-act="new">${I('plus')}New</button></div>${rows.length?'<p class="muted small" style="margin:-4px 2px 10px">Hold a tracker or tap its dots for settings and delete.</p>':''}
+  <div class="tlist">${rows.map(({t,p,s,planned,skip,on,fin,focus})=>{const c=tones(t.color);return`<div class="twrap"><a class="tcard" draggable="false" href="#t-${esc(t.id)}-today" data-sel="${esc(t.id)}" style="${toneVars(t.color)}">
    <div class="rw">${ring(p,64,5,c.c)}${stage(lookOf(t),nowMove(t,today()),50,{still:1})}</div>
    <div class="tm"><h3>${esc(t.name)}</h3><p>${t.needPlan?'Plan your week to start':skip?'Skipped today':(planned?esc(focus||'Planned today'):t.program.some(x=>x.items.length)?'Rest day':'Tap to plan your week')+(fin?' · Logged':on?' · In progress':planned?' · Not logged yet':'')}</p></div>
-   <div class="streak ${s.streak>=2?'hot':''}" aria-label="${s.streak} day streak">${I('flame')}${s.streak}</div></a>`}).join('')}</div>
+   <div class="streak ${s.streak>=2?'hot':''}" aria-label="${s.streak} day streak">${I('flame')}${s.streak}</div></a><button class="tmore" data-act="tmenu" data-id="${esc(t.id)}" aria-label="Options for ${esc(t.name)}"><i></i><i></i><i></i></button></div>`}).join('')}</div>
   ${tipsCard()}<button class="btn" style="width:100%;margin-top:16px" data-home="insights">${I('bulb')}See patterns across everything</button>`;
 }
 function dataCard(){let last='never';try{const v=localStorage.getItem(LK+'-backup');if(v)last=nice(v)}catch(e){}
@@ -1253,6 +1257,15 @@ function cleanPrefs(o){const x={};if(!o||typeof o!=='object')return x;if(typeof 
 let restoreData=null;
 
 /* ---------- events ---------- */
+const openMenu=id=>{const x=S.trackers[id];if(!x)return;openSheet(`<h2>${esc(x.name)}</h2><div class="form"><button class="btn big" data-act="tset" data-id="${esc(x.id)}">${I('set')}Settings</button><button class="btn danger big" data-act="del" data-id="${esc(x.id)}">Delete this tracker</button><button class="btn big" data-act="close">Cancel</button></div>`)}
+/* Press and hold a tracker on Home for its menu. The tap that ends the hold must not open the tracker or close the menu. */
+let holdT=null,held=false,hx=0,hy=0;const holdEnd=()=>{clearTimeout(holdT);holdT=null};
+document.addEventListener('pointerdown',e=>{held=false;holdEnd();const c=e.target.closest('.tcard');if(!c||e.button)return;hx=e.clientX;hy=e.clientY;holdT=setTimeout(()=>{holdT=null;held=true;buzz(15);openMenu(c.dataset.sel)},480)});
+document.addEventListener('pointermove',e=>{if(holdT&&Math.hypot(e.clientX-hx,e.clientY-hy)>10)holdEnd()});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{holdEnd();if(held)setTimeout(()=>{held=false},350)}));
+addEventListener('scroll',holdEnd,{passive:true});
+document.addEventListener('contextmenu',e=>{const c=e.target.closest('.tcard');if(!c)return;e.preventDefault();if(!held&&!holdT)openMenu(c.dataset.sel)});
+document.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);
 document.addEventListener('submit',e=>{if(e.target.id!=='onbf')return;e.preventDefault();const v=$('#onbname').value.trim();if(!v){$('#onbname').focus();return}P.name=v;savePrefs();S.step=Object.keys(S.trackers).length?'':'pick';render();scrollTo(0,0)});
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-lib],[data-libadd],[data-folder],[data-golib],[data-libday],[data-pickt],[data-remt],[data-eday],[data-av],[data-edmove],[data-move],[data-go],[data-home],[data-avc],[data-goal],[data-sel],[data-tab],[data-day],[data-act],[data-tick],[data-pday],[data-theme-set],[data-tpl],[data-pick],[data-weeks],[data-meas],[data-cap],[data-remd],[data-log],[data-row]');if(!el)return;
@@ -1314,6 +1327,10 @@ document.addEventListener('click',e=>{
   else if(a==='restore')$('#restorein').click();
   else if(a==='restore-yes'&&restoreData){const rd=restoreData;restoreData=null;el.disabled=true;(async()=>{try{for(const f of rd.files){await putFile(f.id,f.blob);if(f.thumb)await putFile(f.id+':t',f.thumb)}}catch(e){toast('Not enough space for the files in this backup. Nothing was changed.');render();return}const prev={trackers:clone(S.trackers),logs:clone(S.logs)},prevP={...P};Object.assign(P,rd.prefs);savePrefs();applyTheme();S.home='home';S.trackers=Object.fromEntries(Object.entries(rd.trackers).filter(([k,v])=>v&&SID.test(k)));S.logs=rd.logs;Object.values(S.trackers).forEach(norm);persist();go(null);toast('Restored from backup',()=>{S.trackers=prev.trackers;S.logs=prev.logs;persist();Object.assign(P,prevP);savePrefs();applyTheme();render()})})()}
   else if(a==='restore-no'){restoreData=null;$('#restorebox').innerHTML=''}
+  else if(a==='tmenu')openMenu(d.id);
+  else if(a==='tset'){closeSheet();go(d.id,'setup');scrollTo(0,0)}
+  else if(a==='del'){const x=S.trackers[d.id]||t;if(x)openSheet(`<h2>Delete ${esc(x.name)}?</h2><p class="muted" style="margin:0 0 18px">This removes the tracker, all its logged days and its library from this phone. To keep a copy, tap Back up in Account first.</p><div class="form"><button class="btn big" style="background:#c9353a;color:#fff" data-act="del-yes" data-id="${esc(x.id)}">Delete</button><button class="btn big" data-act="close">Cancel</button></div>`)}
+  else if(a==='del-yes'){const x=S.trackers[d.id];if(!x)return;const keepT=clone(x),keepL=logsOf(x).map(clone);delT(x.id);closeSheet();go(null);toast(`Deleted ${keepT.name}`,()=>{S.trackers[keepT.id]=keepT;keepL.forEach(l=>S.logs[l.id]=l);persist();render()})}
   else if(!t)return;
   else if(a==='remt')openRem(t);
   else if(a==='remhide'){t.remHide=true;saveT(t);render();toast('OK. The bell at the top is always there.')}
@@ -1354,8 +1371,6 @@ document.addEventListener('click',e=>{
   else if(a==='copynext'){const prev=clone(t.program),n=S.pday+1;t.program[n]={...clone(t.program[S.pday]),day:DAYS[n]};saveT(t);S.pday=n;render();toast(`Copied to ${DAYS[n]}`,()=>{t.program=prev;saveT(t);render()})}
   else if(a==='copyall'){const prev=clone(t.program),src=t.program[S.pday];t.program=DAYS.map(dd=>({...clone(src),day:dd}));saveT(t);render();toast('Copied to every day',()=>{t.program=prev;saveT(t);render()})}
   else if(a==='color'){t.color=d.c;saveT(t);render()}
-  else if(a==='del')openSheet(`<h2>Delete ${esc(t.name)}?</h2><p class="muted" style="margin:0 0 18px">This removes the tracker, all its logged days and its library from this phone.</p><div class="form"><button class="btn big" style="background:#e5484d;color:#fff" data-act="del-yes">Delete</button><button class="btn big" data-act="close">Cancel</button></div>`);
-  else if(a==='del-yes'){const keepT=clone(t),keepL=logsOf(t).map(clone);delT(t.id);closeSheet();go(null);toast(`Deleted ${keepT.name}`,()=>{S.trackers[keepT.id]=keepT;keepL.forEach(l=>S.logs[l.id]=l);persist();render()})}
   else if(a==='csv'){const m=mu(t),rows=logsOf(t).filter(active).sort((x,y)=>y.date.localeCompare(x.date));const cols=['Date','Focus','Done',...(m?[m]:[]),'Minutes','Rating','Items','Notes'];
     const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const csv=[cols.join(','),...rows.map(l=>[l.date,l.focus,doneN(l)+'/'+l.items.length,...(m?[total(t,l)]:[]),l.minutes,l.rating||'',l.items.map(x=>`${x.done?'✓':'✗'} ${x.name}${x.actual?' ('+x.actual+')':''}`).join('; '),l.note].map(q).join(','))].join('\n');
