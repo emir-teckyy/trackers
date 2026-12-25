@@ -1,11 +1,11 @@
 // Offline support for Progress trackers.
 // Tries the network first so updates arrive whenever you are online,
 // and falls back to the saved copy when you are offline.
-const CACHE = 'progress-trackers-v2';
+const CACHE = 'progress-trackers-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -24,7 +24,8 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin && !isFont) return;
 
   e.respondWith(
-    fetch(req)
+    // no-cache: always ask the server whether there is a newer version
+    (isFont ? fetch(req) : fetch(req, { cache: 'no-cache' }))
       .then(res => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();
@@ -35,4 +36,15 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(req, { ignoreSearch: true })
         .then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined)))
   );
+});
+
+// Tapping a reminder opens the tracker it is about.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL('./' + ((e.notification.data || {}).hash || ''), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const win = list[0];
+    if (!win) return self.clients.openWindow(url);
+    return win.focus().then(c => (c || win).navigate(url));
+  }));
 });
