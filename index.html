@@ -324,7 +324,7 @@ const savePrefs=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}};
 const S={trackers:{},logs:{},sel:null,tab:'today',date:today(),weeks:12,meas:'show',pday:DAYS.indexOf(wd(today()))};
 function norm(t){t.program=DAYS.map(d=>{const x=(t.program||[]).find(p=>p.day===d)||{};return{day:d,focus:x.focus||'',items:(x.items||[]).map(i=>({name:i.name||'',target:i.target??'',unit:i.unit||''}))}});return t}
 function load(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');S.trackers=o.trackers||{};S.logs=o.logs||{}}catch(e){}Object.values(S.trackers).forEach(norm)}
-function persist(){try{localStorage.setItem(LK,JSON.stringify({trackers:S.trackers,logs:S.logs}))}catch(e){toast('Could not save. Is your phone storage full?')}}
+function persist(){try{localStorage.setItem(LK,JSON.stringify({trackers:S.trackers,logs:S.logs}));syncSoon()}catch(e){toast('Could not save. Is your phone storage full?')}}
 const saveT=t=>{S.trackers[t.id]=t;persist()};
 const saveL=l=>{S.logs[l.id]=l;persist()};
 function delT(id){delete S.trackers[id];for(const l of Object.values(S.logs))if(l.trackerId===id)delete S.logs[l.id];persist()}
@@ -398,7 +398,7 @@ function render(){
   $('#main').innerHTML=`<div class="${anim?'anim':''}">${v(t)}</div>`;
 }
 
-function vOnb(){return`<section class="onb anim"><div class="logo">${LOGO}</div><h1>Make every day count.</h1><p>Plan your week, tick off what you did and watch your streaks grow. Everything stays private on your phone.</p>
+function vOnb(){return`<section class="onb anim"><div class="logo">${LOGO}</div><h1>Make every day count.</h1><p>Plan your week, tick off what you did and watch your streaks grow. Your logs stay private on your phone.</p>
  <form id="onbf"><label for="onbname">What should we call you?</label><input id="onbname" autocomplete="given-name" placeholder="Your first name" maxlength="30"><button class="btn ink big" type="submit">Get started</button></form></section>`}
 
 function vHome(){
@@ -512,6 +512,36 @@ function graphs(t){
 }
 
 /* ---------- reminders ---------- */
+/* Address of the reminder service. It gets times, days and whether a tracker is done today, never names or logs. */
+const PUSH_URL='https://trackers-reminders.trackers-reminders.workers.dev';
+const DK=LK+'-device',SK=LK+'-synced';
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const pushOn=()=>!!PUSH_URL&&canNotify()&&Notification.permission==='granted'&&get(SK).startsWith(today());
+function deviceId(){let v=get(DK);if(!v){v=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');put(DK,v)}return v}
+/* A small copy the notification worker can read while the app is closed. */
+async function mirror(){if(!('caches' in window))return;
+  const items=sorted().filter(t=>remOf(t).on).map(t=>{const r=remOf(t),l=logFor(t,today());return{id:t.id,name:t.name,time:r.time,days:r.days,date:today(),done:doneToday(t),dn:doneN(l),n:l.items.length}});
+  const c=await caches.open('trackers-state');await c.put('state.json',new Response(JSON.stringify({name:P.name,items})))}
+let syncT=null,syncing=false,again=false,syncErr=false;
+async function sync(){
+  clearTimeout(syncT);syncT=null;if(syncing){again=true;return}syncing=true;
+  const was=pushOn()+''+syncErr;
+  try{await mirror();
+    if(PUSH_URL&&canNotify()&&'PushManager' in window){
+      const reminders=sorted().filter(t=>remOf(t).on).map(t=>{const r=remOf(t);return{k:t.id,time:r.time,days:r.days,done:doneToday(t)?today():''}});
+      if(!reminders.length){if(get(SK)){await send({id:deviceId(),reminders});put(SK,'')}}
+      else if(Notification.permission==='granted'){
+        const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+        if(!sub){const k=(await(await fetch(PUSH_URL+'/key')).json()).key,raw=atob(k.replace(/-/g,'+').replace(/_/g,'/'));
+          sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(raw,c=>c.charCodeAt(0))})}
+        const body={id:deviceId(),endpoint:sub.endpoint,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,reminders},mark=today()+JSON.stringify(body);
+        if(mark!==get(SK)){await send(body);put(SK,mark)}}}
+    syncErr=false}catch(e){syncErr=true}
+  syncing=false;if(was!==pushOn()+''+syncErr)document.querySelectorAll('.nstat').forEach(n=>n.innerHTML=nstat());
+  if(again){again=false;sync()}}
+async function send(b){const res=await fetch(PUSH_URL+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),keepalive:true});if(!res.ok)throw new Error(res.status)}
+const syncSoon=()=>{clearTimeout(syncT);syncT=setTimeout(sync,500)};
 const RK=LK+'-reminded';
 const remOf=t=>({on:false,time:'18:00',days:t.program.some(x=>x.items.length)?t.program.map(x=>x.items.length>0):DAYS.map(()=>true),...(t.remind||{})});
 const doneToday=t=>dayPct(t,S.logs[lid(t,today())])>=1;
@@ -523,7 +553,7 @@ async function notify(title,body,id){const reg=await navigator.serviceWorker.rea
 let shownDue='';
 function checkReminders(){
   const due=dueNow(),key=due.map(t=>t.id).join();let seen={};try{seen=JSON.parse(localStorage.getItem(RK)||'{}')}catch(e){}
-  if(canNotify()&&Notification.permission==='granted')for(const t of due){const r=remOf(t),mark=today()+' '+r.time;if(seen[t.id]===mark)continue;
+  if(canNotify()&&Notification.permission==='granted'&&!pushOn())for(const t of due){const r=remOf(t),mark=today()+' '+r.time;if(seen[t.id]===mark)continue;
     seen[t.id]=mark;try{localStorage.setItem(RK,JSON.stringify(seen))}catch(e){}
     /* Opening the app hours later shows the banner on the home screen instead. */
     if(document.hidden||mins(hm())-mins(r.time)<=15){const l=logFor(t,today()),n=l.items.length;notify(t.name,n?`${doneN(l)} of ${n} done today. Time to finish it, ${P.name}.`:`Not logged yet today, ${P.name}.`,t.id).catch(()=>{})}}
@@ -532,15 +562,15 @@ function checkReminders(){
 function nstat(){
   let msg,btn='';
   if(!canNotify())msg='Notifications are not available here yet. On iPhone, add this app to your home screen and open it from there.';
-  else if(Notification.permission==='granted'){msg='Notifications are allowed.';btn='<button class="btn sm" data-act="ntest">Send a test</button>'}
+  else if(Notification.permission==='granted'){msg=pushOn()?'Reminders are on, even when the app is closed.':syncErr?'Could not reach the reminder service. It will try again.':sorted().some(t=>remOf(t).on)?'Connecting your reminders...':'Notifications are allowed. Turn on a reminder above.';btn='<button class="btn sm" data-act="ntest">Send a test</button>'}
   else if(Notification.permission==='denied')msg="Notifications are blocked. Turn them on for this app in your phone's settings.";
   else{msg='Allow notifications so reminders can appear.';btn=`<button class="btn sm" data-act="nallow">${I('bell')}Allow notifications</button>`}
-  return`<div><b>${msg}</b></div>${btn}<div class="muted">They only appear while the app is running. Your phone pauses it soon after you leave it, so also add your reminders to your calendar. The calendar alert always comes, even if you're already done.</div><button class="btn sm" data-act="ics">${I('cal')}Add to calendar</button>`}
+  return`<div><b>${msg}</b></div>${btn}<div class="muted">You can also put reminders in your calendar. Those alerts come even if you're already done.</div><button class="btn sm" data-act="ics">${I('cal')}Add to calendar</button>`}
 function remInner(t,label){const r=remOf(t);return`<label class="remrow" style="margin:0;color:inherit;font-size:16px"><span>${esc(label)}</span><input type="checkbox" role="switch" class="sw" data-rem="on" data-id="${esc(t.id)}" ${r.on?'checked':''}></label>
   ${r.on?`<input type="time" data-rem="time" data-id="${esc(t.id)}" value="${esc(r.time)}" aria-label="Reminder time for ${esc(t.name)}"><div class="remd" role="group" aria-label="Reminder days">${DAYS.map((d,i)=>`<button data-remd="${i}" data-id="${esc(t.id)}" aria-pressed="${!!r.days[i]}">${d}</button>`).join('')}</div>`:''}`}
 const remBox=(t,label)=>`<div class="rembox" data-rembox="${esc(t.id)}" data-label="${esc(label)}">${remInner(t,label)}</div>`;
 const remRefresh=()=>{document.querySelectorAll('[data-rembox]').forEach(b=>{const t=S.trackers[b.dataset.rembox];if(t)b.innerHTML=remInner(t,b.dataset.label)});document.querySelectorAll('.nstat').forEach(n=>n.innerHTML=nstat())};
-async function askNotify(){if(canNotify()&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}remRefresh();checkReminders()}
+async function askNotify(){if(canNotify()&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}remRefresh();await sync();checkReminders()}
 function setRem(t,ch){t.remind={...remOf(t),...ch};saveT(t);
   if('time' in ch||'on' in ch)try{const seen=JSON.parse(localStorage.getItem(RK)||'{}');delete seen[t.id];localStorage.setItem(RK,JSON.stringify(seen))}catch(e){}
   remRefresh()}
@@ -584,7 +614,7 @@ function openNew(){pick='blank';openSheet(`<h2>New tracker</h2><div class="form"
 function openSettings(){openSheet(`<h2>Settings</h2><div class="form"><div><label for="pname">Your name</label><input id="pname" value="${esc(P.name)}" maxlength="30"></div>
   <div><label>Appearance</label><div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,n])=>`<button data-theme-set="${k}" aria-pressed="${P.theme===k}">${n}</button>`).join('')}</div></div>
   <div><label>Reminders</label><p class="muted small" style="margin:0 0 14px">Get a nudge if a tracker isn't done by the time you pick.</p><div class="form">${sorted().map(t=>remBox(t,t.name)).join('')||'<p class="muted small" style="margin:0">Create a tracker first.</p>'}</div></div><div class="nstat">${nstat()}</div>
-  <p class="muted small" style="margin:0">Your data never leaves this phone. Use Back up on the home screen to keep a copy.</p><button class="btn big" data-act="close">Done</button></div>`)}
+  <p class="muted small" style="margin:0">Your names, notes and logs stay on this phone. With reminders on, only the times, days and whether you're done today are sent to the reminder service. Use Back up on the home screen to keep a copy.</p><button class="btn big" data-act="close">Done</button></div>`)}
 function createT(key,name,time){const p=TPL.find(x=>x.key===key)||TPL.find(x=>x.key==='blank');
   const t={id:rid(),name:name||p.name,color:p.color,goal:p.goal,mainUnit:p.mainUnit,where:p.where,about:'',notes:'',program:clone(p.program),created:Date.now()};
   if(time)t.remind={...remOf(t),on:true,time};saveT(t);if(time)askNotify();S.date=today();S.pday=DAYS.indexOf(wd(today()));closeSheet();go(t.id,key==='blank'?'program':'today');toast(`${t.name} is ready`)}
@@ -677,13 +707,14 @@ document.addEventListener('change',e=>{if(e.target.id!=='restorein'||!e.target.f
     $('#restorebox').innerHTML=`<div style="margin-top:14px;background:#ffe9a6;color:#4a3300;border-radius:16px;padding:14px">This backup has ${n} tracker${n===1?'':'s'} and ${m} logged day${m===1?'':'s'}. Restoring replaces what's on this phone.<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm ink" data-act="restore-yes">Replace with backup</button><button class="btn sm" data-act="restore-no">Cancel</button></div></div>`;
     inp.value=''}).catch(()=>{toast("That file isn't a Trackers backup");inp.value=''})});
 let bootDay=today();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&today()!==bootDay){if(S.date===bootDay)S.date=today();bootDay=today();render()}checkReminders()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&today()!==bootDay){if(S.date===bootDay)S.date=today();bootDay=today();render()}checkReminders();if(document.hidden){if(syncT)sync()}else sync()});
+addEventListener('online',()=>sync());
 
 /* ---------- boot ---------- */
 applyTheme();load();route();render();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-checkReminders();setInterval(checkReminders,20000);
+checkReminders();sync();setInterval(checkReminders,20000);
 }
 </script>
 </body>

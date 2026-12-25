@@ -1,7 +1,7 @@
 // Offline support for Progress trackers.
 // Tries the network first so updates arrive whenever you are online,
 // and falls back to the saved copy when you are offline.
-const CACHE = 'progress-trackers-v3';
+const CACHE = 'progress-trackers-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'trackers-state').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -48,3 +48,21 @@ self.addEventListener('notificationclick', e => {
     return win.focus().then(c => (c || win).navigate(url));
   }));
 });
+
+// The push itself is empty. The text comes from the copy the app keeps on this phone.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  let s = { items: [] };
+  try { s = await (await (await caches.open('trackers-state')).match('state.json')).json(); } catch (err) {}
+  const d = new Date(), two = n => String(n).padStart(2, '0');
+  const date = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  const now = d.getHours() * 60 + d.getMinutes(), day = (d.getDay() + 6) % 7;
+  const due = s.items.filter(i => {
+    const late = now - (+i.time.slice(0, 2) * 60 + +i.time.slice(3));
+    return i.days[day] && late >= 0 && late < 90 && !(i.done && i.date === date);
+  });
+  const show = (title, body, tag, hash) => self.registration.showNotification(title, { body, tag, icon: 'icon-192.png', data: { hash } });
+  const who = s.name ? ', ' + s.name : '';
+  // Phones require every push to show something.
+  if (!due.length) return show('Trackers', 'Take a look at today' + who + '.', 't-general', '#home');
+  await Promise.all(due.map(i => show(i.name, i.date === date && i.dn ? `${i.dn} of ${i.n} done today. Time to finish it${who}.` : `Not done yet today${who}.`, 't-' + i.id, '#t-' + i.id + '-today')));
+})()));
