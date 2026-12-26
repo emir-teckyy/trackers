@@ -255,6 +255,17 @@ select{font:inherit;color:inherit;font-size:16px;width:100%;min-height:48px;bord
 .fold summary::after{content:"+";font-size:22px;color:var(--mute)}
 .fold[open] summary::after{content:"−"}
 .fold[open] summary{margin-bottom:12px}
+/* installing */
+.inst{max-width:440px;margin:0 auto;padding:44px 4px 24px;text-align:center}
+.inst>img{width:112px;height:112px;border-radius:28px;box-shadow:0 14px 34px rgba(30,40,120,.24);margin-bottom:20px}
+.inst h1{font-size:31px;font-weight:800}
+.inst>p{color:var(--mute);margin:8px auto 22px;max-width:320px}
+.isteps{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px;text-align:left}
+.isteps li{display:flex;align-items:center;gap:14px;background:var(--sf2);border-radius:18px;padding:14px 16px;font-weight:600}
+.isteps li>b{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--act);color:#fff}
+.isteps .key{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--sf);vertical-align:middle;margin:0 2px;color:var(--ink)}
+.isteps .key svg{width:18px;height:18px}
+body:has(.inst) header{display:none}
 /* finding features */
 .feats{display:grid;gap:10px}
 .feat{display:flex;gap:14px;padding:16px;border-radius:22px;background:color-mix(in srgb,var(--a) 10%,var(--sf));border:1.5px solid color-mix(in srgb,var(--a) 22%,var(--sf))}
@@ -812,11 +823,28 @@ function doFeat(k){const t=cur()||sorted()[0];closeSheet();if(k==='av')return op
 function vOnb(){return`<section class="onb anim"><div style="margin-bottom:6px">${stage(LOOK,'wave',120)}</div><h1>Get better at anything.</h1><p>Reading, meditation, studying, music, sleep, sport or your own idea. Plan it, get reminded, tick it off.</p>
  <form id="onbf"><label for="onbname">What should we call you?</label><input id="onbname" autocomplete="given-name" placeholder="Your first name" maxlength="30"><button class="btn ink big" type="submit">Get started</button></form></section>`}
 
+/* ---------- installing it as an app ---------- */
+const UA=navigator.userAgent,iOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),PHONE=iOS||/Android/.test(UA);
+/* Browsers inside other apps, such as Instagram, cannot install anything. */
+const INAPP=/FBAN|FBAV|Instagram|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(UA);
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let INST=null,instDone=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!$('#sheet').classList.contains('on')&&(!P.name?!$('#onbname'):!cur()&&S.home!=='library'))render()});
+addEventListener('appinstalled',()=>{INST=null;instDone=true;closeSheet();if(!P.name||!cur())render();toast('Installed. Open Trackers from your home screen.')});
+const SHARE='<span class="key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></span>',DOTS='<span class="key"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span>';
+function instSteps(){const st=INAPP?['Tap the menu at the top or bottom of this screen',`Choose <strong>Open in ${iOS?'Safari':'Chrome'}</strong>`,'Then follow the steps you see there']:iOS?[`Tap ${SHARE} <strong>Share</strong>. If you don't see it, tap the three dots first`,'Scroll down and tap <strong>Add to Home Screen</strong>','Tap <strong>Add</strong>, then open Trackers from your home screen']:PHONE?[`Tap ${DOTS} at the top right of Chrome`,'Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>','Tap <strong>Install</strong>, then open Trackers from your home screen']:["Open your browser's menu",'Choose <strong>Install Trackers</strong> or <strong>Add to Dock</strong>'];
+  return`<ol class="isteps">${st.map((x,i)=>`<li><b>${i+1}</b><span>${x}</span></li>`).join('')}</ol>`}
+function vInst(){return`<section class="inst anim"><img src="icon-192.png" alt=""><h1>${instDone?'Trackers is installed':'Get the Trackers app'}</h1>${instDone?'<p>Close this page and open Trackers from your home screen.</p>':`<p>Free, no account and no app store. It gets its own icon and opens full screen.</p>
+  ${INST?`<button class="btn ink big" data-act="inst">${I('down')}Install app</button>`:instSteps()}<button class="btn big" style="background:none;color:var(--mute);margin-top:8px" data-act="instweb">Use it in the browser instead</button><p class="muted small" style="margin-top:6px">Already installed? Open it from your home screen.</p>`}</section>`}
+const instCard=x=>isApp()||instDone||!(PHONE||INST)||(x&&(P.noInst||!PHONE))?'':`<div class="feat" style="${toneVars('#3b5bff')};margin-top:12px"><span class="ic">${I('down')}</span><div class="m"><b>Get it as an app</b><p>Its own icon, full screen, and reminders that work better.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="inst">Install app</button>${x?'<button class="btn sm" style="background:none" data-act="noinst">Not now</button>':''}</div></div></div>`;
+async function install(){if(!INST)return openSheet(`<h2>Get it as an app</h2>${iOS&&!INAPP&&sorted().length?'<p class="muted" style="margin:-4px 0 14px">On iPhone the app starts empty. Tap Back up in Account first, then Restore inside the app.</p>':''}${instSteps()}<div class="form"><button class="btn pri big" data-act="close">OK</button></div>`);
+  const p=INST;INST=null;try{p.prompt();await p.userChoice}catch(e){}if(!P.name||!cur())render()}
+
 /* ---------- render ---------- */
 function render(){
   document.body.classList.toggle('hasbar',!!(P.name&&cur()&&S.tab==='today'&&!cur().needPlan));
-  const t=cur(),key=!P.name?'onb':t?t.id+S.tab:S.home;const anim=key!==lastKey;lastKey=key;
-  if(!P.name){setTone('#3b5bff');$('#barin').innerHTML='';$('#nav').hidden=true;$('#main').innerHTML=vOnb();return}
+  const t=cur(),key=!P.name?(S.web?'onb':'inst'):t?t.id+S.tab:S.home;const anim=key!==lastKey;lastKey=key;
+  if(!P.name){setTone('#3b5bff');$('#barin').innerHTML='';$('#nav').hidden=true;$('#main').innerHTML=PHONE&&!isApp()&&!S.web?vInst():vOnb();return}
   if(!t){setTone('#3b5bff');
     $('#barin').innerHTML=`<div class="brand">${LOGO}<span>Trackers</span></div><button data-home="you" aria-label="Your account" id="topav">${avatar(44)}</button>`;
     $('#nav').hidden=false;$('#navin').innerHTML=[['home','Home','home'],['library','Library','folder'],['insights','Insights','bulb'],['you','Account','user']].map(([k,n,ic])=>`<button data-home="${k}" ${S.home===k?'aria-current="page"':''}>${I(ic)}${n}</button>`).join('');
@@ -836,7 +864,7 @@ function vHome(){
   const ts=sorted(),dateTxt=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   const head=`<div class="greet"><p class="date">${esc(dateTxt)}</p><h1>${greeting()}, ${esc(P.name)}</h1>`;
   if(!ts.length)return head+`<p class="mot">Your trackers will show up here.</p></div>
-   <button class="firstbox" data-act="new"><span class="plusc">${I('plus')}</span><b>Create your first tracker</b><span>Choose what you want to get better at and plan your week. It takes a minute.</span></button>${dataCard()}`;
+   <button class="firstbox" data-act="new"><span class="plusc">${I('plus')}</span><b>Create your first tracker</b><span>Choose what you want to get better at and plan your week. It takes a minute.</span></button>${instCard(1)}${dataCard()}`;
   const rows=ts.map(t=>{const l=S.logs[lid(t,today())],dl=logFor(t,today()),p=dayPct(t,l),s=stats(t);return{t,p,s,planned:dl.items.length>0&&!dl.skipped,skip:!!dl.skipped,on:active(l),fin:logged(t,l),focus:dl.focus}});
   const planned=rows.filter(r=>r.planned),overall=planned.length?planned.reduce((a,r)=>a+r.p,0)/planned.length:0,doneC=planned.filter(r=>r.p>=1).length;
   const top=rows.slice().sort((a,b)=>b.s.streak-a.s.streak)[0];
@@ -852,7 +880,7 @@ function vHome(){
    <h2>${Math.round(overall*100)}% done today</h2><p>${planned.length?`${doneC} of ${planned.length} trackers complete`:'Nothing left to do today'}</p>
    <div class="chips"><span class="chip">${I('flame')}${all.streak} day streak</span><span class="chip">${all.week} of ${P.goal} days this week</span></div></div></div>
   <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset="1" stop-color="#ff2d6f"/></linearGradient></defs></svg>
-  <div class="sech"><h2>Your trackers</h2><button class="btn sm" data-act="new">${I('plus')}New</button></div>${rows.length?'<p class="muted small" style="margin:-4px 2px 10px">Hold a tracker or tap its dots for settings and delete.</p>':''}
+  ${instCard(1)}<div class="sech"><h2>Your trackers</h2><button class="btn sm" data-act="new">${I('plus')}New</button></div>${rows.length?'<p class="muted small" style="margin:-4px 2px 10px">Hold a tracker or tap its dots for settings and delete.</p>':''}
   <div class="tlist">${rows.map(({t,p,s,planned,skip,on,fin,focus})=>{const c=tones(t.color);return`<div class="twrap"><a class="tcard" draggable="false" href="#t-${esc(t.id)}-today" data-sel="${esc(t.id)}" style="${toneVars(t.color)}">
    <div class="rw">${ring(p,64,5,c.c)}${stage(lookOf(t),nowMove(t,today()),50,{still:1})}</div>
    <div class="tm"><h3>${esc(t.name)}</h3><p>${t.needPlan?'Plan your week to start':skip?'Skipped today':(planned?esc(focus||'Planned today'):t.program.some(x=>x.items.length)?'Rest day':'Tap to plan your week')+(fin?' · Logged':on?' · In progress':planned?' · Not logged yet':'')}</p></div>
@@ -1096,7 +1124,7 @@ function vYou(){const o=allStats(),ts=sorted(),since=[...ts.filter(t=>t.created)
    <div class="hstats"><div><b>${o.days}</b><span>days logged</span></div><div><b>${o.best}</b><span>best streak</span></div><div><b>${ts.length}</b><span>tracker${ts.length===1?'':'s'}</span></div></div></div>
   <button class="card avcard" style="margin-top:12px" data-act="edav">${stage(P.av||LOOK,mainMove()||'cheer',56,{still:1})}<span style="flex:1"><b style="display:block;font-weight:800">${P.av?'Edit your avatar':'Create your avatar'}</b><span class="muted small">Colour, face, hair and movement</span></span>${I('pen')}</button>
   <button class="card avcard tint" style="margin-top:12px" data-home="guide"><span class="ic" style="width:44px;height:44px;border-radius:14px;background:var(--act)">${I('bulb')}</span><span style="flex:1"><b style="display:block;font-weight:800">What this app can do</b><span class="muted small">Reminders, library, insights and more</span></span></button>
-  <div class="sech"><h2>Edit profile</h2></div>
+  ${instCard()}<div class="sech"><h2>Edit profile</h2></div>
   <div class="card form"><div><label for="pname">Name</label><input id="pname" value="${esc(P.name)}" maxlength="30" autocomplete="given-name"></div>
    <div><label for="pmotto">What drives you</label><input id="pmotto" value="${esc(P.motto)}" maxlength="80" placeholder="e.g. A little better every day"></div>
    <div><label>Photo instead of avatar (optional)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="photo">${P.photo?'Change photo':'Add photo'}</button>${P.photo?'<button class="btn sm" data-act="nophoto">Remove photo</button>':''}</div><input type="file" id="photoin" accept="image/*" hidden></div>
@@ -1299,6 +1327,9 @@ document.addEventListener('click',e=>{
   else if(a==='nophoto'){const old=P.photo;P.photo='';savePrefs();render();toast('Photo removed',()=>{P.photo=old;savePrefs();render()})}
   else if(a==='wipe')openSheet(`<h2>Delete everything?</h2><p class="muted" style="margin:0 0 18px">This removes your profile, all trackers, every log and every library file from this phone. It can't be undone unless you have a backup.</p><div class="form"><button class="btn big" data-act="backup">${I('down')}Back up first</button><button class="btn big" style="background:#c9353a;color:#fff" data-act="wipe-yes">Delete everything</button><button class="btn big" data-act="close">Cancel</button></div>`);
   else if(a==='wipe-yes'){closeSheet();S.trackers={};S.logs={};persist();files('readwrite',s=>{s.clear()}).catch(()=>{});Object.assign(P,{name:'',theme:'light',motto:'',goal:5,color:'#3b5bff',photo:'',mv:'',av:null,seen:{},tips:true,look:9});for(const k of [PK,LK+'-backup',RK])try{localStorage.removeItem(k)}catch(e){}applyTheme();S.home='home';go(null)}
+  else if(a==='inst')install();
+  else if(a==='instweb'){S.web=true;render();scrollTo(0,0)}
+  else if(a==='noinst'){P.noInst=true;savePrefs();render()}
   else if(a==='new')openNew();
   else if(a==='create'){const nm=$('#nname').value.trim(),p=TPL.find(x=>x.key===pick);if(!nm&&!p){toast('Type a name or pick an idea');$('#nname').focus();return}createT(pick,nm||p.name,$('#nrem').checked?($('#nremt').value||'18:00'):'')}
   else if(a==='nallow')askNotify();
