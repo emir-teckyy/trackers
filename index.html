@@ -101,13 +101,14 @@ main{max-width:760px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-left
 .streak{display:flex;align-items:center;gap:4px;font-weight:800;font-size:15px;color:var(--mute)}
 .streak.hot{color:#ff6a2b}
 .streak svg{width:18px;height:18px}
-.starters{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
-.starter{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:color-mix(in srgb,var(--c) 11%,var(--sf));border-radius:20px;padding:16px;border:2px solid transparent;transition:border-color .15s,transform .12s}
-.starter:active{transform:scale(.98)}
-.starter[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 24%,var(--sf));box-shadow:0 0 0 1px var(--c)}
-.starter .stage{margin-bottom:10px}
-.starter b{display:block;font-size:16px}
-.starter b+span{font-size:14px;color:var(--mute)}
+.firstbox{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 22px;border-radius:26px;background:linear-gradient(135deg,color-mix(in srgb,#3b5bff 14%,var(--sf)),color-mix(in srgb,#ff3d7f 12%,var(--sf)) 60%,color-mix(in srgb,#ff8a3d 14%,var(--sf)))}
+.firstbox:active{transform:scale(.985)}
+.firstbox b{font-size:21px;font-weight:800}
+.firstbox>span:last-child{color:var(--mute);max-width:290px}
+.plusc{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--act);color:#fff;margin-bottom:6px}
+.ideas{display:flex;flex-wrap:wrap;gap:8px}
+.ideas button{--at:var(--ad);min-height:42px;padding:0 14px;border-radius:14px;font-weight:700;font-size:15px;background:color-mix(in srgb,var(--a) 13%,var(--sf));box-shadow:0 0 0 0 var(--a)}
+.ideas button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--a)}
 /* tracker hero */
 .hero{border-radius:28px;padding:22px;color:#fff;background:linear-gradient(140deg,var(--tcm),color-mix(in srgb,var(--tcm) 65%,var(--tcd)));box-shadow:0 12px 30px color-mix(in srgb,var(--tc) 28%,transparent);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:8px}
 .hero .hd{font-size:14px;font-weight:700;opacity:.85;margin:0 0 6px}
@@ -188,12 +189,6 @@ main{max-width:760px;margin:0 auto;padding:4px max(16px,env(safe-area-inset-left
 .own{position:relative;width:40px;height:40px;margin:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--sf2);box-shadow:0 0 0 2px var(--c);cursor:pointer}
 .own input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;padding:0;cursor:pointer}
 .own .i{width:18px;height:18px}
-.onbav{max-width:520px;margin:0 auto;padding-top:8px}
-.onbav h1{font-size:30px;font-weight:800;margin-bottom:8px}
-.onbav p{margin:0}
-.onbav .edtop{top:0;border-radius:0 0 18px 18px}
-body:has(.onbav) header{display:none}
-.onbav{padding-top:28px}
 .onbgo{position:sticky;bottom:12px;z-index:3;margin-top:14px}
 .avcard{display:flex;align-items:center;gap:16px;width:100%;text-align:left}
 /* library */
@@ -276,7 +271,7 @@ select{font:inherit;color:inherit;font-size:16px;width:100%;min-height:48px;bord
 .remstrip .iconx{width:36px;height:40px;display:grid;place-items:center}
 .rembtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 11px;border-radius:14px;font-weight:700;font-size:14px;flex:none;background:color-mix(in srgb,var(--tc) 12%,var(--sf));color:var(--tx)}
 .rembtn .i{width:18px;height:18px}
-.crew{display:grid;grid-template-columns:repeat(4,74px);justify-content:space-between;max-width:360px}
+
 .dots3{display:flex;gap:6px;margin-bottom:20px}
 .dots3 i{height:6px;flex:1;border-radius:3px;background:var(--sf2)}
 .dots3 .on{background:linear-gradient(90deg,#ffb03a,#ff2d6f)}
@@ -656,12 +651,17 @@ const stage=(look,move,size,o)=>`<span class="stage" style="width:${size}px;heig
 function autoMove(t){const x=(t.name+' '+(t.goal||'')).toLowerCase(),n=t.name.toLowerCase(),R=[['sleep',/sleep|nap\b|bed ?time|rest/],['calm',/medit|calm|breath|mindful|yoga|pray|stretch|relax/],['ball',/football|soccer|\bball|touches|futsal|basketball|dribbl|goalkeep/],['lift',/gym|strength|lift|weights?|muscle|exercise|workout|condition|push.?up|fitness/],['run',/\brun|jog|sprint|walk|steps|cardio|cycl|marathon|hike/],['read',/read|book|bible|quran|pages/],['work',/study|learn|\bai\b|cod(e|ing)|project|work|writ|language|school|homework|business|skill|program/]];
   return(R.find(r=>r[1].test(n))||R.find(r=>r[1].test(x))||['wave'])[0]}
 const lookOf=t=>t&&t.look?t.look:P.av||{...LOOK,c:okHex(t&&t.color)};
-const moveOf=t=>has(MOVES,t.move)?t.move:autoMove(t);
-/* What a tracker's avatar is doing right now: its move, a cheer when the day is logged, sleep on days off. */
-const nowMove=(t,d)=>{const l=S.logs[lid(t,d)];return logged(t,l)?'cheer':isRest(t,d)&&!active(l)?'sleep':moveOf(t)};
+/* A chosen move always wins. A tracker without its own look or move copies the main avatar. */
+const mainMove=()=>has(MOVES,P.mv)?P.mv:'';
+const ownMove=t=>has(MOVES,t.move)?t.move:t.look?'':mainMove();
+const moveOf=t=>ownMove(t)||autoMove(t);
+/* What a tracker's avatar is doing right now: the chosen move, or on Auto a fitting one, a cheer when the day is logged, sleep on days off. */
+const nowMove=(t,d)=>{const m=ownMove(t);if(m)return m;const l=S.logs[lid(t,d)];return logged(t,l)?'cheer':isRest(t,d)&&!active(l)?'sleep':moveOf(t)};
 
 /* ---------- avatar creator ---------- */
 let ED=null;
+const edSet=()=>{const t=ED.t&&S.trackers[ED.t],m=t?t.move:P.mv;return has(MOVES,m)?m:''};
+const edMove=()=>{const t=ED.t&&S.trackers[ED.t];return t?moveOf(t):mainMove()||'wave'};
 const edLook=()=>cleanLook(ED.t?S.trackers[ED.t]?.look||P.av:P.av);
 function setLook(ch){const v={...edLook(),...ch},t=ED.t&&S.trackers[ED.t];if(t){t.look=v;saveT(t)}else{P.av=v;savePrefs()}drawEd()}
 const FADE2=['#ffd166','#ff8a3d','#ff3d7f','#7a3df0','#3b5bff','#22c1c3','#1f9d55','#14162b'];
@@ -669,7 +669,7 @@ const AVC=['#7a3df0','#3b5bff','#0b84d8','#0a9396','#1f9d55','#e0a100','#ff5a1f'
 function edHtml(){const k=edLook(),opt=(key,v,label,pic)=>`<button data-av="${key}:${v}" aria-pressed="${k[key]===v}" class="${pic?'pic':'txt'}">${pic||''}<span>${label}</span></button>`;
   const cols=(key,list,lab)=>`<div class="swatches" role="group" aria-label="${lab}">${list.map(c=>`<button data-av="${key}:${c}" style="--c:${c}" aria-pressed="${k[key]===c}" aria-label="${lab} ${c}"></button>`).join('')}<label class="own" style="--c:${k[key]}" title="Pick any colour"><input type="color" data-avcol="${key}" value="${k[key]}" aria-label="${lab}, any colour">${I('plus')}</label></div>`;
   const hd=ch=>stage({...k,...ch},'wave',52,{head:1,still:1});
-  return`<div class="edtop"><div id="edfig">${stage(k,ED.move,168)}</div><div class="opts" role="group" aria-label="Try a move">${Object.keys(MOVES).map(m=>`<button data-edmove="${m}" class="txt" aria-pressed="${ED.move===m}"><span>${MOVES[m]}</span></button>`).join('')}</div></div>
+  return`<div class="edtop"><div id="edfig">${stage(k,edMove(),168)}</div><div class="opts" role="group" aria-label="Movement"><button data-edmove="" class="txt" aria-pressed="${!edSet()}"><span>Auto</span></button>${Object.keys(MOVES).map(m=>`<button data-edmove="${m}" class="txt" aria-pressed="${edSet()===m}"><span>${MOVES[m]}</span></button>`).join('')}</div></div>
   <div class="form edf"><div><b class="lb">Colour</b>${cols('c',AVC,'Colour')}</div>
   <div><b class="lb">Fade</b><div class="seg">${Object.keys(FADES).map(f=>`<button data-av="fade:${f}" aria-pressed="${k.fade===f}">${FADES[f]}</button>`).join('')}</div>${k.fade==='none'?'':`<div style="margin-top:12px">${cols('c2',FADE2,'Second colour')}</div>`}</div>
   <div><b class="lb">Head</b><div class="opts">${Object.keys(HEADS).map(h=>opt('head',h,HEADS[h][0],hd({head:h,hair:'none',extra:'none'}))).join('')}</div></div>
@@ -678,7 +678,7 @@ function edHtml(){const k=edLook(),opt=(key,v,label,pic)=>`<button data-av="${ke
   <div><b class="lb">Mouth</b><div class="opts">${Object.keys(MOUTHS).map(h=>opt('mouth',h,MOUTHS[h][0],hd({mouth:h,extra:'none'}))).join('')}</div></div>
   <div><b class="lb">Extra</b><div class="opts">${Object.keys(EXTRAS).map(h=>opt('extra',h,EXTRAS[h],hd({extra:h}))).join('')}</div></div></div>`}
 function drawEd(){const el=$('#aved');if(!el||!ED)return;const pos=[...el.querySelectorAll('.opts')].map(x=>x.scrollLeft);el.innerHTML=edHtml();el.querySelectorAll('.opts').forEach((x,i)=>x.scrollLeft=pos[i]||0)}
-function openEd(tid){const t=tid&&S.trackers[tid];if(!t&&!P.av){P.av={...LOOK};savePrefs()}ED={t:t?tid:null,move:t?moveOf(t):'wave'};
+function openEd(tid){const t=tid&&S.trackers[tid];if(!t&&!P.av){P.av={...LOOK};savePrefs()}ED={t:t?tid:null};
   openSheet(`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">${t?esc(t.name)+' avatar':'Your avatar'}</h2><button class="btn sm" data-act="avrand">Surprise me</button></div><div id="aved">${edHtml()}</div><button class="btn ink big" style="margin-top:18px" data-act="close">Done</button>`);$('#sheetpn').scrollTop=0}
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const randLook=()=>({c:pickOne(AVC),c2:pickOne(FADE2),fade:pickOne(['none','up','down']),head:pickOne(Object.keys(HEADS)),hair:pickOne(Object.keys(HAIRS)),eyes:pickOne(Object.keys(EYES)),mouth:pickOne(Object.keys(MOUTHS)),extra:pickOne(['none','none','band','cap','phones'])});
@@ -808,33 +808,15 @@ function openRem(only){const ts=only?[only]:sorted();openSheet(`<h2>Reminders</h
 function doFeat(k){const t=cur()||sorted()[0];closeSheet();if(k==='av')return openEd();if(k==='ins'){S.home='insights';return go(null)}if(k==='bak')return backup();if(!t){S.home='home';go(null);return toast('Create a tracker first')}
   if(k==='rem')return openRem();S.folder='';S.date=today();go(t.id,{lib:'library',prog:'program',log:'today'}[k]);scrollTo(0,0)}
 
-/* ---------- first start: name, what to track, when to be reminded ---------- */
-const OB={picks:[],own:'',time:'18:00'};
-const TIMES=[['08:00','Morning'],['13:00','Midday'],['18:00','Evening'],['21:00','Night']];
-const tplLook=p=>({...LOOK,...{read:{hair:'long'},calm:{hair:'bun'},study:{hair:'curly',extra:'phones'},move:{hair:'pony',extra:'band'},skill:{hair:'spiky',mouth:'grin'},sleep:{hair:'short'},habits:{hair:'afro',eyes:'happy'},proj:{hair:'mohawk'}}[p.key],c:p.color});
-const tplTile=(p,attr,on)=>{const c=tones(p.color);return`<button class="starter" ${attr} ${on===undefined?'':`aria-pressed="${on}"`} style="--c:${c.c};--cd:${c.d}">${p.key==='blank'?`<span class="stage" style="width:56px;height:56px;background:var(--sf);color:var(--c)">${I('plus')}</span>`:stage(tplLook(p),p.mv,56,{still:attr.includes('data-tpl')||attr.includes('data-pick=')})}<b>${esc(p.name)}</b><span>${esc(p.blurb)}</span></button>`};
-const TP=k=>TPL.find(x=>x.key===k);
-function vOnb(){return`<section class="onb anim"><div class="crew">${['read','calm','study','move'].map(k=>stage(tplLook(TP(k)),TP(k).mv,74)).join('')}</div><h1>Get better at anything.</h1><p>Reading, meditation, studying, music, sleep, sport or your own idea. Plan it, get reminded, tick it off.</p>
+/* ---------- first start ---------- */
+function vOnb(){return`<section class="onb anim"><div style="margin-bottom:6px">${stage(LOOK,'wave',120)}</div><h1>Get better at anything.</h1><p>Reading, meditation, studying, music, sleep, sport or your own idea. Plan it, get reminded, tick it off.</p>
  <form id="onbf"><label for="onbname">What should we call you?</label><input id="onbname" autocomplete="given-name" placeholder="Your first name" maxlength="30"><button class="btn ink big" type="submit">Get started</button></form></section>`}
-const obDots=n=>`<div class="dots3" aria-label="Step ${n} of 3">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
-function vPick(){return`<section class="onbav anim">${obDots(2)}<h1>What do you want to track, ${esc(P.name)}?</h1><p class="muted">Pick one or more. You can change everything later.</p>
-  <div class="starters" style="margin-top:16px">${TPL.filter(p=>p.key!=='blank').map(p=>tplTile(p,`data-pickt="${p.key}"`,OB.picks.includes(p.key))).join('')}</div>
-  <label for="obown" style="margin-top:18px">Something else? Type it here</label><input id="obown" value="${esc(OB.own)}" maxlength="40" placeholder="e.g. Guitar, Prayer, Saving money" autocomplete="off">
-  <div class="onbgo"><button class="btn ink big" data-act="obnext">Continue</button></div></section>`}
-function vRem(){return`<section class="onbav anim">${obDots(3)}<div class="bigbell">${I('bell')}</div><h1>When should we remind you?</h1><p class="muted">You only get a message if you haven't done it yet. You can change this any time.</p>
-  <div class="times">${TIMES.map(([t,n])=>`<button data-remt="${t}" aria-pressed="${OB.time===t}"><b>${n}</b><span>${timeTxt(t)}</span></button>`).join('')}</div>
-  <label for="obtime" style="margin-top:16px">Or choose your own time</label><input type="time" id="obtime" value="${OB.time}">
-  ${canNotify()?'':'<div class="nstat" style="margin-top:14px">On iPhone, reminders start once you add this app to your home screen and open it from there.</div>'}
-  <div class="onbgo" style="display:grid;gap:8px"><button class="btn ink big" data-act="obrem">Remind me</button><button class="btn big" data-act="obnorem">Not now</button></div></section>`}
-function obDone(time){let i=0;const mk1=(p,name)=>{const t=makeT(p,name,time);t.created+=i++;S.trackers[t.id]=t};for(const k of OB.picks)mk1(TP(k));if(OB.own.trim())mk1(TP('blank'),OB.own.trim());persist();
-  S.step='';OB.picks=[];OB.own='';S.home='home';S.planQ=sorted().filter(t=>t.needPlan).map(t=>t.id);go(S.planQ[0],'today');scrollTo(0,0);if(time)askNotify()}
 
 /* ---------- render ---------- */
 function render(){
   document.body.classList.toggle('hasbar',!!(P.name&&cur()&&S.tab==='today'&&!cur().needPlan));
-  const t=cur(),key=!P.name?'onb':S.step?S.step:t?t.id+S.tab:S.home;const anim=key!==lastKey;lastKey=key;
+  const t=cur(),key=!P.name?'onb':t?t.id+S.tab:S.home;const anim=key!==lastKey;lastKey=key;
   if(!P.name){setTone('#3b5bff');$('#barin').innerHTML='';$('#nav').hidden=true;$('#main').innerHTML=vOnb();return}
-  if(S.step){setTone('#3b5bff');$('#barin').innerHTML='';$('#nav').hidden=true;$('#main').innerHTML=S.step==='rem'?vRem():vPick();return}
   if(!t){setTone('#3b5bff');
     $('#barin').innerHTML=`<div class="brand">${LOGO}<span>Trackers</span></div><button data-home="you" aria-label="Your account" id="topav">${avatar(44)}</button>`;
     $('#nav').hidden=false;$('#navin').innerHTML=[['home','Home','home'],['library','Library','folder'],['insights','Insights','bulb'],['you','Account','user']].map(([k,n,ic])=>`<button data-home="${k}" ${S.home===k?'aria-current="page"':''}>${I(ic)}${n}</button>`).join('');
@@ -853,12 +835,12 @@ const remLabel=t=>I('bell')+(remOf(t).on?esc(timeTxt(remOf(t).time)):'Remind');
 function vHome(){
   const ts=sorted(),dateTxt=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   const head=`<div class="greet"><p class="date">${esc(dateTxt)}</p><h1>${greeting()}, ${esc(P.name)}</h1>`;
-  if(!ts.length)return head+`<p class="mot">What do you want to track? These are ideas. Tap one to make it your first tracker.</p></div>
-   <div class="starters">${TPL.map(p=>tplTile(p,`data-tpl="${p.key}"`)).join('')}</div>${dataCard()}`;
+  if(!ts.length)return head+`<p class="mot">Your trackers will show up here.</p></div>
+   <button class="firstbox" data-act="new"><span class="plusc">${I('plus')}</span><b>Create your first tracker</b><span>Choose what you want to get better at and plan your week. It takes a minute.</span></button>${dataCard()}`;
   const rows=ts.map(t=>{const l=S.logs[lid(t,today())],dl=logFor(t,today()),p=dayPct(t,l),s=stats(t);return{t,p,s,planned:dl.items.length>0&&!dl.skipped,skip:!!dl.skipped,on:active(l),fin:logged(t,l),focus:dl.focus}});
   const planned=rows.filter(r=>r.planned),overall=planned.length?planned.reduce((a,r)=>a+r.p,0)/planned.length:0,doneC=planned.filter(r=>r.p>=1).length;
   const top=rows.slice().sort((a,b)=>b.s.streak-a.s.streak)[0];
-  const next=rows.find(r=>r.planned&&!r.fin),homeMove=!planned.length?'sleep':next?moveOf(next.t):'cheer';
+  const next=rows.find(r=>r.planned&&!r.fin),homeMove=mainMove()||(!planned.length?'sleep':next?moveOf(next.t):'cheer');
   const all=allStats();let mot;
   if(planned.length&&doneC===planned.length)mot=`Everything is done for today. Well done, ${esc(P.name)}.`;
   else if(top&&top.s.streak>=2)mot=`You're on a ${top.s.streak}-day streak with ${esc(top.t.name)}. Keep it alive today.`;
@@ -1110,9 +1092,9 @@ function vInsights(){return`<div class="pagehead"><h1>Insights</h1><p>All your t
 
 /* ---------- account ---------- */
 function vYou(){const o=allStats(),ts=sorted(),since=[...ts.filter(t=>t.created).map(t=>ymd(new Date(t.created))),...(o.first?[o.first]:[])].sort()[0];
-  return`<div class="hero"><div class="prof"><span id="bigav">${P.photo?avatar(96):stage(P.av||LOOK,'wave',104)}</span><div><h1 id="pshow" style="overflow-wrap:anywhere">${esc(P.name)}</h1><p id="mshow">${esc(P.motto||(since?'Tracking since '+nice(since,{month:'long',year:'numeric'}):'Welcome'))}</p></div></div>
+  return`<div class="hero"><div class="prof"><span id="bigav">${P.photo?avatar(96):stage(P.av||LOOK,mainMove()||'wave',104)}</span><div><h1 id="pshow" style="overflow-wrap:anywhere">${esc(P.name)}</h1><p id="mshow">${esc(P.motto||(since?'Tracking since '+nice(since,{month:'long',year:'numeric'}):'Welcome'))}</p></div></div>
    <div class="hstats"><div><b>${o.days}</b><span>days logged</span></div><div><b>${o.best}</b><span>best streak</span></div><div><b>${ts.length}</b><span>tracker${ts.length===1?'':'s'}</span></div></div></div>
-  <button class="card avcard" style="margin-top:12px" data-act="edav">${stage(P.av||LOOK,'cheer',56,{still:1})}<span style="flex:1"><b style="display:block;font-weight:800">${P.av?'Edit your avatar':'Create your avatar'}</b><span class="muted small">Colour, face, hair and extras</span></span>${I('pen')}</button>
+  <button class="card avcard" style="margin-top:12px" data-act="edav">${stage(P.av||LOOK,mainMove()||'cheer',56,{still:1})}<span style="flex:1"><b style="display:block;font-weight:800">${P.av?'Edit your avatar':'Create your avatar'}</b><span class="muted small">Colour, face, hair and movement</span></span>${I('pen')}</button>
   <button class="card avcard tint" style="margin-top:12px" data-home="guide"><span class="ic" style="width:44px;height:44px;border-radius:14px;background:var(--act)">${I('bulb')}</span><span style="flex:1"><b style="display:block;font-weight:800">What this app can do</b><span class="muted small">Reminders, library, insights and more</span></span></button>
   <div class="sech"><h2>Edit profile</h2></div>
   <div class="card form"><div><label for="pname">Name</label><input id="pname" value="${esc(P.name)}" maxlength="30" autocomplete="given-name"></div>
@@ -1222,9 +1204,9 @@ function vSetup(t){
 
 /* ---------- sheets ---------- */
 let pick='blank';
-function openNew(){pick='blank';openSheet(`<h2>New tracker</h2><div class="form"><div><label for="nname">Name</label><input id="nname" placeholder="e.g. Meditation, Reading, Guitar" maxlength="40"></div>
-  <div><label>Pick an idea, or start empty</label><div class="starters" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[TP('blank'),...TPL.slice(0,-1)].map(p=>tplTile(p,`data-pick="${p.key}"`,p.key==='blank')).join('')}</div></div>
-  <label class="remrow" style="margin:0;color:inherit;font-size:16px"><span>Remind me if not done</span><input type="checkbox" role="switch" class="sw" id="nrem"></label><input type="time" id="nremt" value="18:00" aria-label="Reminder time" hidden>
+function openNew(){pick='';const first=!sorted().length;openSheet(`<h2>${first?'Your first tracker':'New tracker'}</h2><div class="form"><div><label for="nname">What do you want to track?</label><input id="nname" placeholder="Type anything, e.g. Guitar" maxlength="40" autocomplete="off"></div>
+  <div><b class="lb">Or pick an idea. It comes with a plan you can change.</b><div class="ideas">${TPL.filter(p=>p.key!=='blank').map(p=>`<button data-pick="${p.key}" aria-pressed="false" style="${toneVars(p.color)}">${esc(p.name)}</button>`).join('')}</div></div>
+  <label class="remrow" style="margin:0;color:inherit;font-size:16px"><span>Remind me if not done</span><input type="checkbox" role="switch" class="sw" id="nrem" ${first?'checked':''}></label><input type="time" id="nremt" value="18:00" aria-label="Reminder time" ${first?'':'hidden'}>
   <button class="btn ink big" data-act="create">Next: plan my week</button></div>`)}
 function makeT(p,name,time){const t={id:rid(),name:name||p.name,color:p.color,goal:p.goal,mainUnit:p.mainUnit,where:p.where,about:'',notes:'',program:clone(p.program),lib:{folders:[],items:[]},needPlan:true,created:Date.now()};if(time)t.remind={...remOf(t),on:true,time};return t}
 function createT(key,name,time){const p=TPL.find(x=>x.key===key)||TPL.find(x=>x.key==='blank');
@@ -1253,7 +1235,7 @@ async function readBackup(f){const head=await f.slice(0,60).text();if(!head.star
   for(const x of Array.isArray(o.files)?o.files:[]){const z=+x.size;if(!SID.test(x.id)||!(z>=0)||at+z>f.size)throw 0;out.push({id:x.id,blob:f.slice(at,at+z,String(x.type||'')),thumb:typeof x.thumb==='string'?x.thumb:''});at+=z}return{o,files:out}}
 /* Crops to a small square so it fits in the phone's storage. */
 async function readPhoto(f){let url='';try{url=URL.createObjectURL(f);const im=new Image();im.src=url;await im.decode();const z=256,c=document.createElement('canvas');c.width=c.height=z;const m=Math.min(im.naturalWidth,im.naturalHeight),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,z,z);g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,z,z);P.photo=c.toDataURL('image/jpeg',.85);savePrefs();render();toast('Photo saved')}catch(e){toast("That picture couldn't be opened")}URL.revokeObjectURL(url)}
-function cleanPrefs(o){const x={};if(!o||typeof o!=='object')return x;if(typeof o.name==='string'&&o.name.trim())x.name=o.name.trim().slice(0,30);if(typeof o.motto==='string')x.motto=o.motto.slice(0,80);if(['auto','light','dark'].includes(o.theme))x.theme=o.theme;if(Number.isInteger(o.goal)&&o.goal>0&&o.goal<8)x.goal=o.goal;if(COLORS.includes(o.color))x.color=o.color;if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]*$/.test(o.photo||''))x.photo=o.photo;if(o.av&&typeof o.av==='object')x.av=cleanLook(o.av);return x}
+function cleanPrefs(o){const x={};if(!o||typeof o!=='object')return x;if(typeof o.name==='string'&&o.name.trim())x.name=o.name.trim().slice(0,30);if(typeof o.motto==='string')x.motto=o.motto.slice(0,80);if(['auto','light','dark'].includes(o.theme))x.theme=o.theme;if(Number.isInteger(o.goal)&&o.goal>0&&o.goal<8)x.goal=o.goal;if(COLORS.includes(o.color))x.color=o.color;if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]*$/.test(o.photo||''))x.photo=o.photo;if(o.av&&typeof o.av==='object')x.av=cleanLook(o.av);if(has(MOVES,o.mv))x.mv=o.mv;return x}
 let restoreData=null;
 
 /* ---------- events ---------- */
@@ -1266,9 +1248,9 @@ document.addEventListener('pointermove',e=>{if(holdT&&Math.hypot(e.clientX-hx,e.
 addEventListener('scroll',holdEnd,{passive:true});
 document.addEventListener('contextmenu',e=>{const c=e.target.closest('.tcard');if(!c)return;e.preventDefault();if(!held&&!holdT)openMenu(c.dataset.sel)});
 document.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);
-document.addEventListener('submit',e=>{if(e.target.id!=='onbf')return;e.preventDefault();const v=$('#onbname').value.trim();if(!v){$('#onbname').focus();return}P.name=v;savePrefs();S.step=Object.keys(S.trackers).length?'':'pick';render();scrollTo(0,0)});
+document.addEventListener('submit',e=>{if(e.target.id!=='onbf')return;e.preventDefault();const v=$('#onbname').value.trim();if(!v){$('#onbname').focus();return}P.name=v;savePrefs();render();scrollTo(0,0)});
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-lib],[data-libadd],[data-folder],[data-golib],[data-libday],[data-pickt],[data-remt],[data-eday],[data-av],[data-edmove],[data-move],[data-go],[data-home],[data-avc],[data-goal],[data-sel],[data-tab],[data-day],[data-act],[data-tick],[data-pday],[data-theme-set],[data-tpl],[data-pick],[data-weeks],[data-meas],[data-cap],[data-remd],[data-log],[data-row]');if(!el)return;
+  const el=e.target.closest('[data-lib],[data-libadd],[data-folder],[data-golib],[data-libday],[data-eday],[data-av],[data-edmove],[data-move],[data-go],[data-home],[data-avc],[data-goal],[data-sel],[data-tab],[data-day],[data-act],[data-tick],[data-pday],[data-theme-set],[data-pick],[data-weeks],[data-meas],[data-cap],[data-remd],[data-log],[data-row]');if(!el)return;
   const d=el.dataset,t=cur();
   if(d.eday){S.eday[+d.eday]=!S.eday[+d.eday];$('#edays').innerHTML=edayHtml();return}
   if(d.lib){openLib(d.lib,d.tid);return}
@@ -1277,13 +1259,13 @@ document.addEventListener('click',e=>{
   if(d.golib){go(d.golib,'library');return}
   if(d.libday){const x=S.trackers[S.libT],it=libItem(x,S.libI),day=x.program[+d.libday],has1=day.items.some(y=>y.lib===it.id);
     if(has1)day.items=day.items.filter(y=>!(y.lib===it.id&&y.auto)).map(y=>{if(y.lib===it.id)delete y.lib;return y});else{day.items.push({name:it.title,target:'',unit:'',lib:it.id,auto:true});if(day.focus==='Rest')day.focus=''}saveT(x);$('#libdays').innerHTML=libDays(x,it.id);S.dirty=true;return}
-  if(d.pickt){OB.picks=OB.picks.includes(d.pickt)?OB.picks.filter(x=>x!==d.pickt):[...OB.picks,d.pickt];el.setAttribute('aria-pressed',OB.picks.includes(d.pickt));return}
-  if(d.remt){OB.time=d.remt;$('#obtime').value=d.remt;document.querySelectorAll('[data-remt]').forEach(b=>b.setAttribute('aria-pressed',b===el));return}
+
+
   if(d.weeks||d.meas){if(d.weeks)S.weeks=+d.weeks;else S.meas=d.meas;$('#graphs').innerHTML=t?graphs(t):allGraphs();return}
   if(d.cap){el.parentNode.querySelectorAll('[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'));el.setAttribute('aria-pressed','true');$('#'+d.cap).textContent=d.say;return}
   if(d.remd){const x=S.trackers[d.id],days=remOf(x).days.slice();days[+d.remd]=!days[+d.remd];setRem(x,{days});return}
   if(d.av){const i=d.av.indexOf(':');setLook({[d.av.slice(0,i)]:d.av.slice(i+1)});return}
-  if(d.edmove){ED.move=d.edmove;drawEd();return}
+  if('edmove' in d){const m=d.edmove,x=ED.t&&S.trackers[ED.t];if(x){if(m)x.move=m;else delete x.move;saveT(x)}else{if(m)P.mv=m;else delete P.mv;savePrefs()}drawEd();return}
   if('move' in d){if(d.move)t.move=d.move;else delete t.move;saveT(t);const o=el.parentNode.scrollLeft;render();document.querySelector('[data-move]').parentNode.scrollLeft=o;return}
   if(d.go||d.home){S.home=d.home||'home';go(null);scrollTo(0,0);return}
   if(d.avc){P.color=d.avc;savePrefs();render();return}
@@ -1294,8 +1276,8 @@ document.addEventListener('click',e=>{
   if(d.day){closeSheet();S.date=d.day;go(S.sel,'today',true);return}
   if('pday' in d){S.pday=+d.pday;render();return}
   if(d.themeSet){P.theme=d.themeSet;savePrefs();applyTheme();document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeSet===P.theme));return}
-  if(d.tpl){createT(d.tpl);return}
-  if(d.pick){pick=d.pick;document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b===el));return}
+
+  if(d.pick){const n=$('#nname'),was=TPL.find(x=>x.key===pick),now=pick===d.pick?null:TPL.find(x=>x.key===d.pick);if(!n.value.trim()||(was&&n.value===was.name))n.value=now?now.name:'';pick=now?now.key:'';document.querySelectorAll('[data-pick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick===pick));return}
   if('tick' in d){toggle(+d.tick);return}
   if('row' in d){if(e.target.closest('input,button,textarea'))return;toggle(+d.row);return}
   const a=d.act,i=+d.i;
@@ -1311,15 +1293,14 @@ document.addEventListener('click',e=>{
   else if(a==='libdel'&&lx){const old=clone(lt.lib),op=clone(lt.program);lt.lib.items=lt.lib.items.filter(y=>y.id!==lx.id);for(const dy of lt.program)dy.items=dy.items.filter(y=>!(y.lib===lx.id&&y.auto));saveT(lt);closeSheet();render();toast('Deleted from your library',()=>{lt.lib=old;lt.program=op;saveT(lt);render()})}
   else if(a==='edav')openEd();
   else if(a==='avrand')setLook(randLook());
-  else if(a==='obnext'){OB.own=$('#obown').value;if(!OB.picks.length&&!OB.own.trim()){toast('Pick at least one, or type your own');return}S.step='rem';render();scrollTo(0,0)}
-  else if(a==='obrem')obDone(OB.time);
-  else if(a==='obnorem')obDone('');
+
+
   else if(a==='photo')$('#photoin').click();
   else if(a==='nophoto'){const old=P.photo;P.photo='';savePrefs();render();toast('Photo removed',()=>{P.photo=old;savePrefs();render()})}
   else if(a==='wipe')openSheet(`<h2>Delete everything?</h2><p class="muted" style="margin:0 0 18px">This removes your profile, all trackers, every log and every library file from this phone. It can't be undone unless you have a backup.</p><div class="form"><button class="btn big" data-act="backup">${I('down')}Back up first</button><button class="btn big" style="background:#c9353a;color:#fff" data-act="wipe-yes">Delete everything</button><button class="btn big" data-act="close">Cancel</button></div>`);
-  else if(a==='wipe-yes'){closeSheet();S.trackers={};S.logs={};persist();files('readwrite',s=>{s.clear()}).catch(()=>{});Object.assign(P,{name:'',theme:'light',motto:'',goal:5,color:'#3b5bff',photo:'',av:null,seen:{},tips:true,look:9});for(const k of [PK,LK+'-backup',RK])try{localStorage.removeItem(k)}catch(e){}applyTheme();S.home='home';go(null)}
+  else if(a==='wipe-yes'){closeSheet();S.trackers={};S.logs={};persist();files('readwrite',s=>{s.clear()}).catch(()=>{});Object.assign(P,{name:'',theme:'light',motto:'',goal:5,color:'#3b5bff',photo:'',mv:'',av:null,seen:{},tips:true,look:9});for(const k of [PK,LK+'-backup',RK])try{localStorage.removeItem(k)}catch(e){}applyTheme();S.home='home';go(null)}
   else if(a==='new')openNew();
-  else if(a==='create'){const nm=$('#nname').value.trim(),p=TPL.find(x=>x.key===pick);createT(pick,nm||(p&&p.key!=='blank'?p.name:'New tracker'),$('#nrem').checked?($('#nremt').value||'18:00'):'')}
+  else if(a==='create'){const nm=$('#nname').value.trim(),p=TPL.find(x=>x.key===pick);if(!nm&&!p){toast('Type a name or pick an idea');$('#nname').focus();return}createT(pick,nm||p.name,$('#nrem').checked?($('#nremt').value||'18:00'):'')}
   else if(a==='nallow')askNotify();
   else if(a==='ntest')notify('Trackers',`Reminders work, ${P.name}.`).catch(()=>toast('Could not show a notification'));
   else if(a==='ics')toCalendar();
@@ -1356,7 +1337,7 @@ document.addEventListener('click',e=>{
   else if(a==='edayall'){S.eday=DAYS.map(()=>true);$('#edays').innerHTML=edayHtml()}
   else if(a==='eother'){const it=t.program[S.pday].items[S.edit];S.other=true;S.uauto=false;if(!String(it.target).trim()||num(it.target)===unitInfo(it.unit)[0])it.target='1';it.unit='';saveT(t);$('#emeas').innerHTML=measHtml(t,it,S.edit);$('#eunit').focus()}
   else if(a==='munit'){t.mainUnit=d.u;saveT(t);render()}
-  else if(a==='edtav'){if(!t.look){t.look=cleanLook(P.av);t.look.c=t.color;saveT(t)}openEd(t.id)}
+  else if(a==='edtav'){if(!t.look){if(ownMove(t))t.move=ownMove(t);t.look=cleanLook(P.av);t.look.c=t.color;saveT(t)}openEd(t.id)}
   else if(a==='samelook'){const old=t.look;delete t.look;saveT(t);render();toast('Using your main avatar',()=>{t.look=old;saveT(t);render()})}
   else if(a==='finish'){const l=clone(logFor(t,S.date));l.finished=true;saveL(l);buzz([20,40,20]);render();openReflect(l.date,true)}
   else if(a==='viewlog')openLog(S.date);
@@ -1381,7 +1362,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet();
 });
 document.addEventListener('input',e=>{const el=e.target,d=el.dataset,t=cur();
-  if(d.avcol){const v={...edLook(),[d.avcol]:el.value};if(ED.t){const x=S.trackers[ED.t];x.look=v;saveT(x)}else{P.av=v;savePrefs()}$('#edfig').innerHTML=stage(v,ED.move,168);el.parentNode.style.setProperty('--c',el.value);return}
+  if(d.avcol){const v={...edLook(),[d.avcol]:el.value};if(ED.t){const x=S.trackers[ED.t];x.look=v;saveT(x)}else{P.av=v;savePrefs()}$('#edfig').innerHTML=stage(v,edMove(),168);el.parentNode.style.setProperty('--c',el.value);return}
   if(el.id==='pname'){const v=el.value.trim();if(v){P.name=v;savePrefs();$('#pshow').textContent=v;$('#topav').innerHTML=avatar(44);syncSoon()}return}
   if(el.id==='pmotto'){P.motto=el.value;savePrefs();$('#mshow').textContent=P.motto||'Welcome';return}
   if(!t)return;
@@ -1393,7 +1374,7 @@ document.addEventListener('change',e=>{const el=e.target,k=el.dataset.rem;
   if(el.dataset.avcol){drawEd();return}
   if(el.id==='photoin'){const f=el.files[0];if(f)readPhoto(f);el.value='';return}
   if(el.id==='libin'){const l=[...el.files];el.value='';if(l.length&&S.addTo)addFiles(S.addTo[0],S.addTo[1],l);return}
-  if(el.id==='obtime'){if(el.value){OB.time=el.value;document.querySelectorAll('[data-remt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.remt===OB.time))}return}
+
   if(el.id==='pickday'){if(el.value&&el.value<=today()){S.date=el.value;go(S.sel,'today',true);scrollTo(0,0)}return}
   if(el.id==='nrem'){$('#nremt').hidden=!el.checked;return}
   if(!k)return;const t=S.trackers[el.dataset.id];
